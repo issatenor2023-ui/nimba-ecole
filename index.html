@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimba École — gestion scolaire</title>
+<style>
+:root{--vert:#0d5c46;--vert2:#0a4636;--or:#d4a017;--creme:#f7f5ef;--texte:#1c2420;--gris:#6b7a72;--rouge:#b3261e;--bord:#dfe3dd;--ombre:0 2px 10px rgba(13,92,70,.08)}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--creme);color:var(--texte);font-size:15px}
+header{background:var(--vert);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}
+header h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.2px}
+header .ecole{font-size:12px;opacity:.85}
+header .esp{flex:1}
+header button{background:rgba(255,255,255,.14);color:#fff;border:0;padding:7px 10px;border-radius:8px;font-size:13px}
+main{padding:12px 12px 84px;max-width:1100px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--bord);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--ombre)}
+h2{font-size:16px;margin:0 0 10px}
+h3{font-size:14px;margin:14px 0 8px;color:var(--vert)}
+label{display:block;font-size:12px;color:var(--gris);margin:8px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bord);border-radius:9px;font-size:15px;background:#fff;color:var(--texte)}
+input:focus,select:focus{outline:2px solid rgba(13,92,70,.25)}
+button.principal{background:var(--vert);color:#fff;border:0;padding:11px 16px;border-radius:9px;font-size:15px;font-weight:600;width:100%;margin-top:12px}
+button.second{background:#fff;color:var(--vert);border:1px solid var(--vert);padding:9px 14px;border-radius:9px;font-size:14px}
+button.danger{background:#fff;color:var(--rouge);border:1px solid #e7c4c1;padding:8px 12px;border-radius:9px;font-size:13px}
+button.mini{background:#eef3f0;color:var(--vert);border:0;padding:6px 10px;border-radius:7px;font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--bord);display:flex;justify-content:space-around;padding:6px 2px;z-index:30}
+nav button{background:none;border:0;font-size:11px;color:var(--gris);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;flex:1}
+nav button span{font-size:18px;line-height:1}
+nav button.actif{color:var(--vert);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--bord);text-align:left}
+th{color:var(--gris);font-weight:600;font-size:12px}
+tr:hover td{background:#fafaf7}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chip{display:inline-block;background:#eef3f0;color:var(--vert);border-radius:20px;padding:3px 10px;font-size:12px;margin:2px}
+.alerte{background:#fff4f2;border:1px solid #f0c9c4;color:#8a2019;padding:10px;border-radius:9px;font-size:13px;margin:8px 0}
+.ok{background:#eef7f1;border:1px solid #bfe0cb;color:#14573c;padding:10px;border-radius:9px;font-size:13px;margin:8px 0}
+.vide{color:var(--gris);font-size:13px;text-align:center;padding:18px}
+.tabs{display:flex;gap:6px;overflow:auto;padding-bottom:6px;margin-bottom:10px}
+.tabs button{white-space:nowrap;background:#fff;border:1px solid var(--bord);padding:7px 12px;border-radius:20px;font-size:13px;color:var(--gris)}
+.tabs button.actif{background:var(--vert);color:#fff;border-color:var(--vert)}
+.masque{display:none!important}
+.moy{font-weight:700;color:var(--vert)}
+.badge{font-size:11px;padding:2px 8px;border-radius:12px;background:#eef3f0;color:var(--vert)}
+.badge.rouge{background:#fdecea;color:var(--rouge)}
+footer{font-size:11px;color:var(--gris);text-align:center;padding:10px}
+@media print{
+ header,nav,.noprint{display:none!important}
+ main{padding:0;max-width:none}
+ .card{border:0;box-shadow:none;padding:0}
+ body{background:#fff;font-size:12px}
+ table{font-size:11px}
+ .bulletin-page{page-break-after:always}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Nimba École</h1>
+    <div class="ecole" id="enteteEcole">—</div>
+  </div>
+  <div class="esp"></div>
+  <button id="btnSync" title="Sauvegarde">Sauvegarde</button>
+  <button id="btnQuitter">Quitter</button>
+</header>
+<main id="app"></main>
+<nav id="nav" class="masque">
+  <button data-onglet="bord"><span>◧</span>Tableau</button>
+  <button data-onglet="eleves"><span>☺</span>Élèves</button>
+  <button data-onglet="classes"><span>▤</span>Classes</button>
+  <button data-onglet="notes"><span>✎</span>Notes</button>
+  <button data-onglet="presences"><span>◔</span>Présences</button>
+  <button data-onglet="paiements"><span>₣</span>Paiements</button>
+  <button data-onglet="bulletins"><span>▦</span>Bulletins</button>
+  <button data-onglet="reglages"><span>⚙</span>Réglages</button>
+</nav>
+<script>
+'use strict';
+var CLE='nimba_ecole_v1';
+var S=null, ONGLET='bord', SESSION=null;
+
+function uid(p){return (p||'id')+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function q(s,r){return (r||document).querySelector(s);}
+function qa(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function nb(v){var n=parseFloat(String(v).replace(',','.'));return isNaN(n)?0:n;}
+function arr(a){return Array.isArray(a)?a:[];}
+
+function etatVide(){return {ecoles:[],ecoleId:null,eleves:[],classes:[],matieres:[],notes:[],presences:[],paiements:[],codes:{}};}
+function charger(){
+  try{S=JSON.parse(localStorage.getItem(CLE)||'null');}catch(e){S=null;}
+  if(!S||typeof S!=='object')S=etatVide();
+  ['ecoles','eleves','classes','matieres','notes','presences','paiements'].forEach(function(k){S[k]=arr(S[k]);});
+  if(!S.codes)S.codes={};
+}
+function sauver(){localStorage.setItem(CLE,JSON.stringify(S));}
+function ecole(){return S.ecoles.filter(function(e){return e.id===S.ecoleId;})[0]||null;}
+function dedans(liste){return liste.filter(function(x){return x.ecoleId===S.ecoleId;});}
+function eleves(){return dedans(S.eleves).sort(function(a,b){return (a.nom+' '+a.prenom).localeCompare(b.nom+' '+b.prenom,'fr');});}
+function classes(){return dedans(S.classes).sort(function(a,b){return a.nom.localeCompare(b.nom,'fr');});}
+function matieres(){return dedans(S.matieres);}
+function notes(){return dedans(S.notes);}
+function presences(){return dedans(S.presences);}
+function paiements(){return dedans(S.paiements);}
+function classeDe(id){return S.classes.filter(function(c){return c.id===id;})[0]||null;}
+function eleveDe(id){return S.eleves.filter(function(e){return e.id===id;})[0]||null;}
+function nomEleve(e){return e?((e.nom||'')+' '+(e.prenom||'')).trim():'—';}
+
+function sha(txt){
+  if(!window.crypto||!window.crypto.subtle)return Promise.resolve('clair:'+txt);
+  var buf=new TextEncoder().encode(txt);
+  return crypto.subtle.digest('SHA-256',buf).then(function(h){
+    return Array.prototype.map.call(new Uint8Array(h),function(b){return ('0'+b.toString(16)).slice(-2);}).join('');
+  });
+}
+
+/* ---------- connexion ---------- */
+function ecranConnexion(){
+  var e=ecole();
+  q('#nav').classList.add('masque');
+  q('#enteteEcole').textContent=e?e.nom:'Aucune école';
+  var html='';
+  if(!S.ecoles.length){
+    html+='<div class="card"><h2>Bienvenue</h2><p style="color:#6b7a72;font-size:14px">Créez votre établissement pour commencer. Tout est enregistré sur cet appareil.</p>'+
+      '<label>Nom de l’établissement</label><input id="fEcoleNom" placeholder="Ex. Groupe scolaire Nimba">'+
+      '<div class="grid"><div><label>Ville</label><input id="fEcoleVille" placeholder="Conakry"></div><div><label>Année scolaire</label><input id="fEcoleAnnee" value="2026-2027"></div></div>'+
+      '<label>Code de la direction</label><input id="fCode" type="password" placeholder="Choisissez un code">'+
+      '<button class="principal" id="btnCreerEcole">Créer l’établissement</button></div>';
+  }else{
+    html+='<div class="card"><h2>Connexion</h2><label>Rôle</label><select id="fRole"><option value="direction">Direction</option><option value="prof">Enseignant</option></select>'+
+      '<label>Code d’accès</label><input id="fCodeAcces" type="password" placeholder="Code">'+
+      '<div id="msgConn"></div><button class="principal" id="btnEntrer">Entrer</button>'+
+      '<p style="font-size:12px;color:#6b7a72;margin-top:10px">Par défaut : Direction / Ecole2027, Enseignant / Prof2027. Modifiables dans Réglages.</p></div>';
+  }
+  q('#app').innerHTML=html;
+  var bc=q('#btnCreerEcole');
+  if(bc)bc.onclick=function(){
+    var nom=(q('#fEcoleNom').value||'').trim(); if(!nom)return alert('Indiquez le nom de l’établissement.');
+    var code=(q('#fCode').value||'').trim(); if(code.length<4)return alert('Le code doit faire au moins 4 caractères.');
+    var ecoleNew={id:uid('ec'),nom:nom,ville:(q('#fEcoleVille').value||'').trim(),annee:(q('#fEcoleAnnee').value||'').trim(),directeur:'',telephone:'',adresse:''};
+    S.ecoles.push(ecoleNew); S.ecoleId=ecoleNew.id;
+    var base=['Français','Mathématiques','Histoire-Géographie','Sciences','Anglais','Éducation civique'];
+    base.forEach(function(m,i){S.matieres.push({id:uid('mt'),ecoleId:ecoleNew.id,nom:m,coef:(i<2?3:2)});});
+    sha(code).then(function(h){S.codes[ecoleNew.id]={direction:h};sauver();SESSION={role:'direction'};render();});
+  };
+  var be=q('#btnEntrer');
+  if(be)be.onclick=function(){
+    var role=q('#fRole').value, code=(q('#fCodeAcces').value||'');
+    var c=S.codes[S.ecoleId]||{};
+    var defaut=role==='direction'?'Ecole2027':'Prof2027';
+    var hache=c[role];
+    sha(code).then(function(h){
+      var bon=hache?h===hache:code===defaut;
+      if(bon){SESSION={role:role};q('#fCodeAcces').value='';render();}
+      else{q('#msgConn').innerHTML='<div class="alerte">Code incorrect.</div>';}
+    });
+  };
+}
+
+/* ---------- rendu ---------- */
+function render(){
+  if(!SESSION){ecranConnexion();return;}
+  var e=ecole();
+  q('#enteteEcole').textContent=e?(e.nom+(e.annee?' · '+e.annee:'')):'—';
+  q('#nav').classList.remove('masque');
+  qa('#nav button').forEach(function(b){b.classList.toggle('actif',b.getAttribute('data-onglet')===ONGLET);});
+  var vues={bord:vBord,eleves:vEleves,classes:vClasses,notes:vNotes,presences:vPresences,paiements:vPaiements,bulletins:vBulletins,reglages:vReglages};
+  (vues[ONGLET]||vBord)();
+  window.scrollTo(0,0);
+}
+
+function vBord(){
+  var el=eleves(), cl=classes(), pa=paiements();
+  var total=0, encaisse=0;
+  el.forEach(function(x){var c=classeDe(x.classeId); total+=c?nb(c.frais):0;});
+  pa.forEach(function(p){encaisse+=nb(p.montant);});
+  var html='<div class="card"><h2>Tableau de bord</h2>'+
+   '<div class="grid">'+
+   '<div class="card" style="margin:0"><div style="font-size:12px;color:#6b7a72">Élèves</div><div style="font-size:26px;font-weight:700;color:#0d5c46">'+el.length+'</div></div>'+
+   '<div class="card" style="margin:0"><div style="font-size:12px;color:#6b7a72">Classes</div><div style="font-size:26px;font-weight:700;color:#0d5c46">'+cl.length+'</div></div>'+
+   '<div class="card" style="margin:0"><div style="font-size:12px;color:#6b7a72">Encaissé</div><div style="font-size:20px;font-weight:700;color:#0d5c46">'+encaisse.toLocaleString('fr-FR')+' GNF</div></div>'+
+   '<div class="card" style="margin:0"><div style="font-size:12px;color:#6b7a72">Reste à percevoir</div><div style="font-size:20px;font-weight:700;color:#b3261e">'+Math.max(0,total-encaisse).toLocaleString('fr-FR')+' GNF</div></div>'+
+   '</div></div>';
+  var recentes=pa.slice(-5).reverse();
+  html+='<div class="card"><h2>Derniers paiements</h2>';
+  if(!recentes.length)html+='<div class="vide">Aucun paiement enregistré.</div>';
+  else{html+='<table><tr><th>Élève</th><th>Date</th><th>Montant</th></tr>';
+    recentes.forEach(function(p){var el2=eleveDe(p.eleveId);html+='<tr><td>'+esc(nomEleve(el2))+'</td><td>'+esc(p.date||'')+'</td><td>'+nb(p.montant).toLocaleString('fr-FR')+' GNF</td></tr>';});
+    html+='</table>';}
+  html+='</div>';
+  var absents=presences().filter(function(p){return p.statut==='A';}).length;
+  html+='<div class="card"><h2>Assiduité</h2><p style="font-size:14px">'+absents+' absence(s) enregistrée(s) au total.</p></div>';
+  q('#app').innerHTML=html;
+}
+
+function vEleves(){
+  var cl=classes();
+  var html='<div class="card"><h2>Élèves ('+eleves().length+')</h2>'+
+   '<label>Rechercher</label><input id="fRech" placeholder="Nom, matricule, classe">'+
+   '<div id="listeEleves"></div></div>';
+  html+='<div class="card noprint"><h3>Ajouter un élève</h3>'+
+   '<div class="grid"><div><label>Nom</label><input id="eNom"></div><div><label>Prénom</label><input id="ePrenom"></div></div>'+
+   '<div class="grid"><div><label>Matricule</label><input id="eMat"></div><div><label>Sexe</label><select id="eSexe"><option>F</option><option>M</option></select></div></div>'+
+   '<div class="grid"><div><label>Date de naissance</label><input id="eNaiss" type="date"></div><div><label>Classe</label><select id="eClasse">'+cl.map(function(c){return '<option value="'+c.id+'">'+esc(c.nom)+'</option>';}).join('')+'</select></div></div>'+
+   '<div class="grid"><div><label>Tuteur</label><input id="eTuteur"></div><div><label>Téléphone du tuteur</label><input id="eTel" inputmode="tel"></div></div>'+
+   '<button class="principal" id="btnAddEleve">Enregistrer l’élève</button></div>';
+  q('#app').innerHTML=html;
+  dessineEleves('');
+  q('#fRech').oninput=function(){dessineEleves(this.value);};
+  q('#btnAddEleve').onclick=function(){
+    var nom=(q('#eNom').value||'').trim(), prenom=(q('#ePrenom').value||'').trim();
+    if(!nom)return alert('Le nom est obligatoire.');
+    S.eleves.push({id:uid('el'),ecoleId:S.ecoleId,nom:nom,prenom:prenom,matricule:(q('#eMat').value||'').trim(),sexe:q('#eSexe').value,naissance:q('#eNaiss').value,classeId:q('#eClasse').value||null,tuteur:(q('#eTuteur').value||'').trim(),telephone:(q('#eTel').value||'').trim(),cree:new Date().toISOString()});
+    sauver();render();
+  };
+}
+function dessineEleves(filtre){
+  var f=(filtre||'').toLowerCase();
+  var liste=eleves().filter(function(e){
+    if(!f)return true;
+    var c=classeDe(e.classeId);
+    return (nomEleve(e)+' '+(e.matricule||'')+' '+(c?c.nom:'')).toLowerCase().indexOf(f)>=0;
+  });
+  var zone=q('#listeEleves'); if(!zone)return;
+  if(!liste.length){zone.innerHTML='<div class="vide">Aucun élève.</div>';return;}
+  var html='<table><tr><th>Nom</th><th>Classe</th><th>Matricule</th><th></th></tr>';
+  liste.forEach(function(e){
+    var c=classeDe(e.classeId);
+    html+='<tr><td>'+esc(nomEleve(e))+'</td><td>'+esc(c?c.nom:'—')+'</td><td>'+esc(e.matricule||'')+'</td>'+
+      '<td style="text-align:right"><button class="mini" data-fiche="'+e.id+'">Fiche</button> <button class="danger" data-suppr="'+e.id+'">×</button></td></tr>';
+  });
+  html+='</table>';
+  zone.innerHTML=html;
+  qa('[data-suppr]',zone).forEach(function(b){b.onclick=function(){
+    var id=b.getAttribute('data-suppr');
+    if(!confirm('Supprimer cet élève et ses notes ?'))return;
+    S.eleves=S.eleves.filter(function(x){return x.id!==id;});
+    S.notes=S.notes.filter(function(x){return x.eleveId!==id;});
+    S.presences=S.presences.filter(function(x){return x.eleveId!==id;});
+    S.paiements=S.paiements.filter(function(x){return x.eleveId!==id;});
+    sauver();render();
+  };});
+  qa('[data-fiche]',zone).forEach(function(b){b.onclick=function(){ficheEleve(b.getAttribute('data-fiche'));};});
+}
+function ficheEleve(id){
+  var e=eleveDe(id); if(!e)return;
+  var c=classeDe(e.classeId);
+  var pa=paiements().filter(function(p){return p.eleveId===id;});
+  var paye=pa.reduce(function(a,p){return a+nb(p.montant);},0);
+  var html='<div class="card"><h2>'+esc(nomEleve(e))+'</h2>'+
+   '<p style="font-size:13px;color:#6b7a72">'+esc(c?c.nom:'Sans classe')+' · '+esc(e.matricule||'sans matricule')+' · '+(e.sexe||'')+' · né(e) le '+esc(e.naissance||'—')+'</p>'+
+   '<p style="font-size:13px">Tuteur : '+esc(e.tuteur||'—')+' · '+esc(e.telephone||'—')+'</p>'+
+   '<p style="font-size:14px">Frais de scolarité : <b>'+((c?nb(c.frais):0).toLocaleString('fr-FR'))+' GNF</b> · Payé : <b>'+paye.toLocaleString('fr-FR')+' GNF</b></p>'+
+   '<button class="second" id="btnRetourEleves">Retour à la liste</button></div>';
+  q('#app').innerHTML=html;
+  q('#btnRetourEleves').onclick=function(){render();};
+}
+
+function vClasses(){
+  var html='<div class="card"><h2>Classes ('+classes().length+')</h2><div id="listeClasses"></div></div>'+
+   '<div class="card noprint"><h3>Nouvelle classe</h3>'+
+   '<div class="grid"><div><label>Nom</label><input id="cNom" placeholder="6e A"></div><div><label>Niveau</label><input id="cNiveau" placeholder="Collège"></div></div>'+
+   '<div class="grid"><div><label>Enseignant principal</label><input id="cProf"></div><div><label>Frais annuels (GNF)</label><input id="cFrais" inputmode="numeric" placeholder="1500000"></div></div>'+
+   '<button class="principal" id="btnAddClasse">Créer la classe</button></div>';
+  q('#app').innerHTML=html;
+  var zone=q('#listeClasses'), cl=classes();
+  if(!cl.length)zone.innerHTML='<div class="vide">Aucune classe.</div>';
+  else{
+    var h='<table><tr><th>Classe</th><th>Élèves</th><th>Frais</th><th></th></tr>';
+    cl.forEach(function(c){
+      var n=eleves().filter(function(e){return e.classeId===c.id;}).length;
+      h+='<tr><td>'+esc(c.nom)+'<div style="font-size:11px;color:#6b7a72">'+esc(c.niveau||'')+' '+esc(c.prof||'')+'</div></td><td>'+n+'</td><td>'+nb(c.frais).toLocaleString('fr-FR')+'</td><td style="text-align:right"><button class="danger" data-delc="'+c.id+'">×</button></td></tr>';
+    });
+    zone.innerHTML=h+'</table>';
+    qa('[data-delc]',zone).forEach(function(b){b.onclick=function(){
+      var id=b.getAttribute('data-delc');
+      if(!confirm('Supprimer cette classe ? Les élèves resteront sans classe.'))return;
+      S.classes=S.classes.filter(function(x){return x.id!==id;});
+      S.eleves.forEach(function(e){if(e.classeId===id)e.classeId=null;});
+      sauver();render();
+    };});
+  }
+  q('#btnAddClasse').onclick=function(){
+    var nom=(q('#cNom').value||'').trim(); if(!nom)return alert('Nom de classe obligatoire.');
+    S.classes.push({id:uid('cl'),ecoleId:S.ecoleId,nom:nom,niveau:(q('#cNiveau').value||'').trim(),prof:(q('#cProf').value||'').trim(),frais:nb(q('#cFrais').value)});
+    sauver();render();
+  };
+}
+
+function choixClasse(idSelect){return '<select id="'+idSelect+'">'+classes().map(function(c){return '<option value="'+c.id+'">'+esc(c.nom)+'</option>';}).join('')+'</select>';}
+
+function vNotes(){
+  var cl=classes();
+  if(!cl.length){q('#app').innerHTML='<div class="card"><h2>Notes</h2><div class="vide">Créez d’abord une classe.</div></div>';return;}
+  var html='<div class="card"><h2>Saisie des notes</h2>'+
+   '<div class="grid"><div><label>Classe</label>'+choixClasse('nClasse')+'</div>'+
+   '<div><label>Trimestre</label><select id="nTrim"><option>1</option><option>2</option><option>3</option></select></div></div>'+
+   '<label>Matière</label><select id="nMatiere">'+matieres().map(function(m){return '<option value="'+m.id+'">'+esc(m.nom)+' (coef '+m.coef+')</option>';}).join('')+'</select>'+
+   '<div id="grilleNotes" style="margin-top:12px"></div></div>';
+  q('#app').innerHTML=html;
+  ['#nClasse','#nTrim','#nMatiere'].forEach(function(s){q(s).onchange=grilleNotes;});
+  grilleNotes();
+}
+function grilleNotes(){
+  var clId=q('#nClasse').value, tri=q('#nTrim').value, mtId=q('#nMatiere').value;
+  var liste=eleves().filter(function(e){return e.classeId===clId;});
+  var zone=q('#grilleNotes');
+  if(!liste.length){zone.innerHTML='<div class="vide">Aucun élève dans cette classe.</div>';return;}
+  var h='<table><tr><th>Élève</th><th style="width:110px">Note /20</th></tr>';
+  liste.forEach(function(e){
+    var n=notes().filter(function(x){return x.eleveId===e.id&&x.matiereId===mtId&&String(x.trimestre)===String(tri);})[0];
+    h+='<tr><td>'+esc(nomEleve(e))+'</td><td><input data-note="'+e.id+'" value="'+(n?n.valeur:'')+'" inputmode="decimal" style="padding:6px"></td></tr>';
+  });
+  zone.innerHTML=h+'</table><button class="principal" id="btnSaveNotes">Enregistrer les notes</button>';
+  q('#btnSaveNotes').onclick=function(){
+    qa('[data-note]',zone).forEach(function(inp){
+      var eid=inp.getAttribute('data-note'), val=inp.value.trim();
+      var existe=notes().filter(function(x){return x.eleveId===eid&&x.matiereId===mtId&&String(x.trimestre)===String(tri);})[0];
+      if(val===''){ if(existe)S.notes=S.notes.filter(function(x){return x.id!==existe.id;}); return; }
+      if(existe)existe.valeur=nb(val);
+      else S.notes.push({id:uid('nt'),ecoleId:S.ecoleId,eleveId:eid,matiereId:mtId,trimestre:tri,valeur:nb(val)});
+    });
+    sauver();alert('Notes enregistrées.');grilleNotes();
+  };
+}
+
+function vPresences(){
+  var cl=classes();
+  if(!cl.length){q('#app').innerHTML='<div class="card"><h2>Présences</h2><div class="vide">Créez d’abord une classe.</div></div>';return;}
+  var aujourdhui=new Date().toISOString().slice(0,10);
+  var html='<div class="card"><h2>Appel du jour</h2>'+
+   '<div class="grid"><div><label>Classe</label>'+choixClasse('pClasse')+'</div><div><label>Date</label><input id="pDate" type="date" value="'+aujourdhui+'"></div></div>'+
+   '<div id="grillePres" style="margin-top:12px"></div></div>';
+  q('#app').innerHTML=html;
+  q('#pClasse').onchange=grillePres; q('#pDate').onchange=grillePres;
+  grillePres();
+}
+function grillePres(){
+  var clId=q('#pClasse').value, d=q('#pDate').value;
+  var liste=eleves().filter(function(e){return e.classeId===clId;});
+  var zone=q('#grillePres');
+  if(!liste.length){zone.innerHTML='<div class="vide">Aucun élève dans cette classe.</div>';return;}
+  var h='<table><tr><th>Élève</th><th>Statut</th></tr>';
+  liste.forEach(function(e){
+    var p=presences().filter(function(x){return x.eleveId===e.id&&x.date===d;})[0];
+    var v=p?p.statut:'P';
+    h+='<tr><td>'+esc(nomEleve(e))+'</td><td><select data-pres="'+e.id+'" style="padding:6px"><option value="P"'+(v==='P'?' selected':'')+'>Présent</option><option value="A"'+(v==='A'?' selected':'')+'>Absent</option><option value="R"'+(v==='R'?' selected':'')+'>Retard</option></select></td></tr>';
+  });
+  zone.innerHTML=h+'</table><button class="principal" id="btnSavePres">Enregistrer l’appel</button>';
+  q('#btnSavePres').onclick=function(){
+    qa('[data-pres]',zone).forEach(function(sel){
+      var eid=sel.getAttribute('data-pres'), val=sel.value;
+      var existe=presences().filter(function(x){return x.eleveId===eid&&x.date===d;})[0];
+      if(existe)existe.statut=val;
+      else S.presences.push({id:uid('pr'),ecoleId:S.ecoleId,eleveId:eid,date:d,statut:val});
+    });
+    sauver();alert('Appel enregistré.');
+  };
+}
+
+function vPaiements(){
+  var html='<div class="card"><h2>Paiements</h2><div id="listePaie"></div></div>'+
+   '<div class="card noprint"><h3>Enregistrer un paiement</h3>'+
+   '<label>Élève</label><select id="payEleve">'+eleves().map(function(e){var c=classeDe(e.classeId);return '<option value="'+e.id+'">'+esc(nomEleve(e))+' — '+esc(c?c.nom:'sans classe')+'</option>';}).join('')+'</select>'+
+   '<div class="grid"><div><label>Montant (GNF)</label><input id="payMontant" inputmode="numeric"></div><div><label>Date</label><input id="payDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div></div>'+
+   '<label>Motif</label><input id="payMotif" placeholder="Scolarité, inscription, examen…">'+
+   '<button class="principal" id="btnAddPaie">Enregistrer</button></div>';
+  q('#app').innerHTML=html;
+  dessinePaie();
+  q('#btnAddPaie').onclick=function(){
+    var eid=q('#payEleve').value; if(!eid)return alert('Aucun élève.');
+    var m=nb(q('#payMontant').value); if(m<=0)return alert('Montant invalide.');
+    S.paiements.push({id:uid('pa'),ecoleId:S.ecoleId,eleveId:eid,montant:m,date:q('#payDate').value,motif:(q('#payMotif').value||'').trim()});
+    sauver();render();
+  };
+}
+function dessinePaie(){
+  var zone=q('#listePaie'); if(!zone)return;
+  var liste=paiements().slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
+  if(!liste.length){zone.innerHTML='<div class="vide">Aucun paiement.</div>';return;}
+  var h='<table><tr><th>Élève</th><th>Date</th><th>Motif</th><th>Montant</th><th></th></tr>';
+  liste.forEach(function(p){
+    h+='<tr><td>'+esc(nomEleve(eleveDe(p.eleveId)))+'</td><td>'+esc(p.date||'')+'</td><td>'+esc(p.motif||'')+'</td><td>'+nb(p.montant).toLocaleString('fr-FR')+'</td><td style="text-align:right"><button class="danger" data-delp="'+p.id+'">×</button></td></tr>';
+  });
+  zone.innerHTML=h+'</table>';
+  qa('[data-delp]',zone).forEach(function(b){b.onclick=function(){
+    if(!confirm('Supprimer ce paiement ?'))return;
+    S.paiements=S.paiements.filter(function(x){return x.id!==b.getAttribute('data-delp');});
+    sauver();render();
+  };});
+}
+
+function moyenneEleve(eid,tri){
+  var ms=matieres(); var tot=0,coefs=0;
+  ms.forEach(function(m){
+    var n=notes().filter(function(x){return x.eleveId===eid&&x.matiereId===m.id&&String(x.trimestre)===String(tri);})[0];
+    if(n){tot+=nb(n.valeur)*nb(m.coef||1);coefs+=nb(m.coef||1);}
+  });
+  return coefs?tot/coefs:null;
+}
+function vBulletins(){
+  var cl=classes();
+  if(!cl.length){q('#app').innerHTML='<div class="card"><h2>Bulletins</h2><div class="vide">Créez d’abord une classe.</div></div>';return;}
+  var html='<div class="card noprint"><h2>Bulletins</h2>'+
+   '<div class="grid"><div><label>Classe</label>'+choixClasse('bClasse')+'</div><div><label>Trimestre</label><select id="bTrim"><option>1</option><option>2</option><option>3</option></select></div></div>'+
+   '<button class="principal" id="btnBulletins">Afficher et imprimer</button>'+
+   '<div id="apercuBulletins" style="margin-top:12px"></div></div>';
+  q('#app').innerHTML=html;
+  q('#btnBulletins').onclick=afficheBulletins;
+}
+function afficheBulletins(){
+  var clId=q('#bClasse').value, tri=q('#bTrim').value;
+  var cl=classeDe(clId);
+  var liste=eleves().filter(function(e){return e.classeId===clId;});
+  if(!liste.length){q('#apercuBulletins').innerHTML='<div class="vide">Aucun élève.</div>';return;}
+  var rangs=liste.map(function(e){return {id:e.id,m:moyenneEleve(e.id,tri)};}).sort(function(a,b){return (b.m==null?-1:b.m)-(a.m==null?-1:a.m);});
+  function rangDe(id){var i=rangs.map(function(r){return r.id;}).indexOf(id);return i>=0?i+1:'—';}
+  var ms=matieres();
+  var h='';
+  liste.forEach(function(e){
+    var moy=moyenneEleve(e.id,tri);
+    h+='<div class="card bulletin-page"><div style="display:flex;justify-content:space-between;align-items:flex-start">'+
+      '<div><div style="font-weight:700;color:#0d5c46;font-size:15px">'+esc(ecole().nom)+'</div>'+
+      '<div style="font-size:12px;color:#6b7a72">'+esc(ecole().ville||'')+' · Année '+esc(ecole().annee||'')+'</div></div>'+
+      '<div style="text-align:right;font-size:12px;color:#6b7a72">Trimestre '+esc(tri)+'<br>'+new Date().toLocaleDateString('fr-FR')+'</div></div>'+
+      '<h3 style="margin-top:10px">Bulletin de '+esc(nomEleve(e))+'</h3>'+
+      '<div style="font-size:12px;color:#6b7a72;margin-bottom:8px">Classe '+esc(cl?cl.nom:'—')+' · Matricule '+esc(e.matricule||'—')+'</div>'+
+      '<table><tr><th>Matière</th><th>Coef</th><th>Note /20</th><th>Moyenne pondérée</th></tr>';
+    ms.forEach(function(m){
+      var n=notes().filter(function(x){return x.eleveId===e.id&&x.matiereId===m.id&&String(x.trimestre)===String(tri);})[0];
+      h+='<tr><td>'+esc(m.nom)+'</td><td>'+nb(m.coef||1)+'</td><td>'+(n?nb(n.valeur).toFixed(2):'—')+'</td><td>'+(n?(nb(n.valeur)*nb(m.coef||1)).toFixed(2):'—')+'</td></tr>';
+    });
+    h+='</table><p style="margin-top:10px;font-size:14px">Moyenne générale : <span class="moy">'+(moy==null?'—':moy.toFixed(2)+' / 20')+'</span> · Rang : <b>'+rangDe(e.id)+'</b> sur '+liste.length+'</p>'+
+      '<p style="font-size:12px;color:#6b7a72">Mention : '+mention(moy)+'</p>'+
+      '<div style="display:flex;justify-content:space-between;margin-top:26px;font-size:11px;color:#6b7a72"><div>Le directeur<br><br>____________________</div><div>Le parent<br><br>____________________</div></div></div>';
+  });
+  q('#apercuBulletins').innerHTML='<button class="second noprint" id="btnPrint">Imprimer / PDF</button>'+h;
+  q('#btnPrint').onclick=function(){window.print();};
+}
+function mention(m){
+  if(m==null)return '—';
+  if(m>=16)return 'Excellent';
+  if(m>=14)return 'Très bien';
+  if(m>=12)return 'Bien';
+  if(m>=10)return 'Passable';
+  return 'Insuffisant';
+}
+
+function vReglages(){
+  var e=ecole();
+  var html='<div class="card"><h2>Établissement</h2>'+
+   '<label>Nom</label><input id="rNom" value="'+esc(e.nom||'')+'">'+
+   '<div class="grid"><div><label>Ville</label><input id="rVille" value="'+esc(e.ville||'')+'"></div><div><label>Année scolaire</label><input id="rAnnee" value="'+esc(e.annee||'')+'"></div></div>'+
+   '<div class="grid"><div><label>Directeur</label><input id="rDir" value="'+esc(e.directeur||'')+'"></div><div><label>Téléphone</label><input id="rTel" value="'+esc(e.telephone||'')+'"></div></div>'+
+   '<button class="principal" id="btnSaveEcole">Enregistrer</button></div>';
+  html+='<div class="card"><h2>Matières et coefficients</h2><div id="listeMat"></div>'+
+   '<div class="grid" style="margin-top:8px"><div><input id="mNom" placeholder="Nouvelle matière"></div><div><input id="mCoef" placeholder="Coefficient" inputmode="numeric"></div></div>'+
+   '<button class="second" id="btnAddMat" style="margin-top:8px">Ajouter la matière</button></div>';
+  html+='<div class="card"><h2>Codes d’accès</h2><p style="font-size:12px;color:#6b7a72">Sur un site statique, ces codes protègent l’usage courant, pas des données sensibles.</p>'+
+   '<label>Nouveau code Direction</label><input id="cDir" type="password">'+
+   '<label>Nouveau code Enseignant</label><input id="cProf" type="password">'+
+   '<button class="principal" id="btnCodes">Mettre à jour</button></div>';
+  html+='<div class="card"><h2>Sauvegarde</h2><p style="font-size:13px;color:#6b7a72">Exportez un fichier de sécurité, ou rechargez-le sur un autre appareil.</p>'+
+   '<button class="second" id="btnExport">Exporter les données</button> <button class="second" id="btnImport">Importer</button>'+
+   '<input type="file" id="fImport" accept=".json" class="masque">'+
+   '<p style="font-size:12px;color:#6b7a72;margin-top:10px">'+eleves().length+' élèves, '+classes().length+' classes, '+notes().length+' notes, '+paiements().length+' paiements.</p></div>';
+  q('#app').innerHTML=html;
+  var zone=q('#listeMat'), ms=matieres();
+  var h='<table><tr><th>Matière</th><th>Coef</th><th></th></tr>';
+  ms.forEach(function(m){h+='<tr><td>'+esc(m.nom)+'</td><td>'+nb(m.coef)+'</td><td style="text-align:right"><button class="danger" data-delm="'+m.id+'">×</button></td></tr>';});
+  zone.innerHTML=h+'</table>';
+  qa('[data-delm]',zone).forEach(function(b){b.onclick=function(){
+    S.matieres=S.matieres.filter(function(x){return x.id!==b.getAttribute('data-delm');});sauver();render();
+  };});
+  q('#btnSaveEcole').onclick=function(){
+    e.nom=(q('#rNom').value||'').trim();e.ville=(q('#rVille').value||'').trim();e.annee=(q('#rAnnee').value||'').trim();
+    e.directeur=(q('#rDir').value||'').trim();e.telephone=(q('#rTel').value||'').trim();sauver();render();
+  };
+  q('#btnAddMat').onclick=function(){
+    var nom=(q('#mNom').value||'').trim(); if(!nom)return;
+    S.matieres.push({id:uid('mt'),ecoleId:S.ecoleId,nom:nom,coef:nb(q('#mCoef').value)||1});sauver();render();
+  };
+  q('#btnCodes').onclick=function(){
+    var d=(q('#cDir').value||'').trim(), p=(q('#cProf').value||'').trim();
+    if(!d&&!p)return alert('Saisissez au moins un code.');
+    if(!S.codes[S.ecoleId])S.codes[S.ecoleId]={};
+    var jobs=[];
+    if(d.length>=4)jobs.push(sha(d).then(function(h){S.codes[S.ecoleId].direction=h;}));
+    if(p.length>=4)jobs.push(sha(p).then(function(h){S.codes[S.ecoleId].prof=h;}));
+    Promise.all(jobs).then(function(){sauver();alert('Codes mis à jour.');});
+  };
+  q('#btnExport').onclick=function(){
+    var data=JSON.stringify(S,null,1);
+    var blob=new Blob([data],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nimba-ecole-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  };
+  q('#btnImport').onclick=function(){q('#fImport').click();};
+  q('#fImport').onchange=function(ev){
+    var f=ev.target.files[0]; if(!f)return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{var d=JSON.parse(r.result); if(!d||!d.ecoles)throw 0; S=d; charger(); sauver(); render(); alert('Données importées.');}
+      catch(e){alert('Fichier invalide.');}
+    };
+    r.readAsText(f);
+  };
+}
+
+/* ---------- navigation ---------- */
+qa('#nav button').forEach(function(b){
+  b.onclick=function(){ONGLET=b.getAttribute('data-onglet');render();};
+});
+q('#btnQuitter').onclick=function(){SESSION=null;render();};
+q('#btnSync').onclick=function(){
+  if(!S.ecoles.length)return;
+  var data=JSON.stringify(S,null,1);
+  var blob=new Blob([data],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sauvegarde-nimba-ecole-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+};
+
+charger();
+if(!S.ecoles.length){ONGLET='bord';}
+render();
